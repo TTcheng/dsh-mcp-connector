@@ -530,7 +530,7 @@
       <button data-view="market" class="active"><span id="tab-market">市场</span> <span class="tab-count" id="market-tab-count"></span></button>
       <button data-view="installed"><span id="tab-installed">已安装</span> <span class="tab-count" id="installed-tab-count"></span></button>
       <button data-view="tools"><span id="tab-tools">工具</span></button>
-      <a id="smart-control-link" class="icon-btn" href="/mcp-connector/smart-control/" hidden>智能工具</a>
+      <a id="smart-control-link" class="icon-btn" href="../smart-control/" hidden>智能工具</a>
     </div>
     <div id="ui-language" class="language-switch" role="group" aria-label="Language / 语言">
       <button type="button" data-locale="zh-CN" lang="zh-CN" aria-label="简体中文" title="简体中文" aria-pressed="true">中文</button>
@@ -616,7 +616,15 @@
 
 <script>
 (function () {
-  const API = '/mcp-connector/api';
+  // 面板自己被挂在宿主前缀下（平台网关子路径挂载，例如 /app/Harness/dsh/mcp-connector/ui/）。
+  // 插件路由在宿主里是根绝对的，直接用根绝对路径会打到站点根路径。这里从
+  // 面板自身路径反推插件根前缀，根部署时得到空前缀，行为不变。
+  const CONNECTOR_ROOT = (function () {
+    const path = new URL(window.location.href).pathname;
+    const match = /^(.*?)\/mcp-connector\/ui(?:\/|$)/.exec(path);
+    return match ? `${match[1]}/mcp-connector/` : '/mcp-connector/';
+  })();
+  const API = `${CONNECTOR_ROOT}api`;
   const API_TIMEOUTS = {
     connect: 145_000,
     configure: 145_000,
@@ -1526,6 +1534,17 @@
 
   function isImageIcon(value) {
     return typeof value === 'string' && /^(?:https?:|data:image\/|\/)/.test(value);
+  }
+
+  // 连接器自己的静态资源（目录里的 icon 字段是 `/mcp-connector/ui/assets/…`）在
+  // 子路径挂载下同样要带宿主前缀，否则图片 404。
+  function connectorAsset(value) {
+    if (typeof value !== 'string') return value;
+    if (!value.startsWith('/mcp-connector/')) return value;
+    const path = new URL(window.location.href).pathname;
+    const match = /^(.*?)\/mcp-connector\/ui(?:\/|$)/.exec(path);
+    if (!match) return value;
+    return `${match[1]}${value}`;
   }
 
   function setPromptLaunchPending(pending) {
@@ -2524,7 +2543,7 @@
 
   function cardHtml(d) {
     const icon = isImageIcon(d.icon)
-      ? `<img src="${esc(d.icon)}" alt="" onerror="this.parentElement.innerHTML='🔌';" />`
+      ? `<img src="${esc(connectorAsset(d.icon))}" alt="" onerror="this.parentElement.innerHTML='🔌';" />`
       : `<span>${esc(d.icon || '🔌')}</span>`;
     const actions = actionHtml(d);
     const probe = d.probeStatus && d.probeStatus !== 'unverified' ? `<span class="badge ${esc(d.probeStatus)}">${d.probeStatus}</span>` : '';
@@ -3460,7 +3479,7 @@
       detailReconnectKey = !incomplete && detailFailureState === 'unknown' && d.connected?.length > 0 ? d.connected[0] : '';
       const loadId = ++detailLoadId;
       $('#detail-icon').innerHTML = isImageIcon(d.icon)
-        ? `<img src="${esc(d.icon)}" alt="" onerror="this.parentElement.innerHTML='🔌';" />`
+        ? `<img src="${esc(connectorAsset(d.icon))}" alt="" onerror="this.parentElement.innerHTML='🔌';" />`
         : `<span style="font-size:24px;">${esc(d.icon || '')}</span>`;
       $('#detail-name').textContent = d.name || '';
       const initialStateLabel = incomplete
@@ -3772,7 +3791,7 @@
 
   function connectStatusEvents() {
     if (typeof EventSource !== 'function' || statusEventSource) return;
-    const source = new EventSource('/mcp-connector/events');
+    const source = new EventSource(`${CONNECTOR_ROOT}events`);
     statusEventSource = source;
     source.addEventListener('ready', scheduleStatusRefresh);
     source.addEventListener('status', (event) => {
@@ -3969,7 +3988,7 @@
     const link = $('#smart-control-link');
     // Keep the existing bilingual link and the destination's explicit choice.
     link.textContent = ACTIVE_LOCALE === 'en' ? 'Smart tools' : '智能工具';
-    link.href = `/mcp-connector/smart-control/?uiLocale=${ACTIVE_LOCALE}`;
+    link.href = `${CONNECTOR_ROOT}smart-control/?uiLocale=${ACTIVE_LOCALE}`;
   }
 
   applyStaticLocale();
@@ -4002,7 +4021,7 @@
     window.location.assign(url.href);
   });
   syncTabs();
-  fetch('/mcp-connector/smart-control/capabilities', { headers: { accept: 'application/json' } })
+  fetch(`${CONNECTOR_ROOT}smart-control/capabilities`, { headers: { accept: 'application/json' } })
     .then((response) => response.ok ? response.json() : null).then((value) => {
       if (value?.enabled === true) {
         const link = $('#smart-control-link'); link.hidden = false;

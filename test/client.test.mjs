@@ -1423,7 +1423,7 @@ test('市场标题展示安装版本，并通过 Provider 适配层一键更新'
 	assert.match(source, /sameOriginProviderEndpoint/);
 	assert.match(source, /url\.origin !== window\.location\.origin/);
 	assert.match(source, /schema: "dsh-market\/update-api\/v1"/);
-	assert.match(source, /capabilitiesUrl: "\/dsh-market\/api\/v1\/capabilities"/);
+	assert.match(source, /capabilitiesUrl: hostPath\("\/dsh-market\/api\/v1\/capabilities"\)/);
 	assert.match(source, /provider\.start\(capabilities, PLUGIN_PACKAGE_NAME/);
 	assert.match(source, /provider\.operation\(capabilities, operationId\)/);
 	assert.match(source, /provider\.rollback\(capabilities, updateOperation\.operationId\)/);

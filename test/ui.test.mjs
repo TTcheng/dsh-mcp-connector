@@ -332,7 +332,7 @@ test('连接、健康检查与工具加载均有有限超时和可重试提示',
 });
 
 test('页面通过同源 SSE 实时刷新，并在实时失败时显示最后成功工具缓存与参数详情', () => {
-  assert.match(uiSource, /new EventSource\('\/mcp-connector\/events'\)/);
+  assert.match(uiSource, /new EventSource\(`\$\{CONNECTOR_ROOT\}events`\)/);
   assert.match(uiSource, /source\.addEventListener\('status'/);
   assert.match(uiSource, /scheduleStatusRefresh/);
   assert.match(uiSource, /statusEventSource\?\.close\(\)/);
