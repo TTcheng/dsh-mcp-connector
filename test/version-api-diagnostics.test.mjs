@@ -4,11 +4,17 @@ import assert from 'node:assert/strict';
 import { createTranslator } from '../lib/i18n/index.js';
 
 const source = await readFile(new URL('../lib/client.js', import.meta.url), 'utf8');
-const start = source.indexOf('\t\tfunction versionApiFailureMessage(');
-const end = source.indexOf('\n\t\t/**', start);
+// Slice from the host-path helpers so the extracted code carries its own
+// dependencies: fetchVersionStatus resolves the API path through hostPath().
+const start = source.indexOf('\t\tfunction hostBasePath(');
+const end = source.indexOf('\n\t\t/**', source.indexOf('\t\tasync function fetchVersionStatus('));
 assert.ok(start >= 0 && end > start);
-function checkWith(fetch) {
-  return new Function('window', 't', `${source.slice(start, end)}; return fetchVersionStatus;`)({ fetch }, createTranslator('zh-CN'));
+function checkWith(fetch, document = {}) {
+  return new Function('window', 't', 'document', `${source.slice(start, end)}; return fetchVersionStatus;`)(
+    { fetch, location: { origin: 'http://localhost', href: 'http://localhost/' } },
+    createTranslator('zh-CN'),
+    document,
+  );
 }
 
 for (const status of [401, 403, 404, 502]) {
